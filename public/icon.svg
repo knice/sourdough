@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+<filter id="mottle" x="0" y="0" width="100%" height="100%">
+<feTurbulence type="fractalNoise" baseFrequency="0.022" numOctaves="4" seed="7"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0.30  0 0 0 0 0.15  0 0 0 0 0.05  1.6 0 0 0 -0.55"/>
+<feComposite in2="SourceGraphic" operator="in"/>
+</filter>
+</defs>
+<rect width="512" height="512" fill="#1f6f5c"/>
+<ellipse cx="256" cy="356" rx="176" ry="22" fill="#185a4a"/>
+<path d="M72 314C72 202 154 124 256 124C358 124 440 202 440 314C440 344 416 360 386 360L126 360C96 360 72 344 72 314Z" fill="#b97a3f"/>
+<path d="M72 314C72 202 154 124 256 124C358 124 440 202 440 314C440 344 416 360 386 360L126 360C96 360 72 344 72 314Z" fill="#b97a3f" filter="url(#mottle)"/>
+<path d="M120 286C150 190 300 140 402 236C312 196 192 216 120 286Z" fill="#ead6ab"/>
+<path d="M120 286C144 174 306 126 402 236C300 140 150 190 120 286Z" fill="#4a2610"/>
+</svg>

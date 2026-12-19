@@ -1,0 +1,3 @@
+# Copy this file to .dev.vars for local development.
+# In production, set the real value with: npx wrangler secret put API_TOKEN
+API_TOKEN=local-dev-token

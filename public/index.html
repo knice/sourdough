@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sourdough Bakes</title>
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta name="apple-mobile-web-app-title" content="Sourdough">
+<meta name="theme-color" content="#f2f3ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141917" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one narrow column, read like a kitchen scale. Results on top, recipe below, adjustments last. */
+:root{--bg:#f2f3ee;--surface:#fbfbf8;--field:#ffffff;--ink:#1c2321;--muted:#5c6762;--line:#d3d8ce;--accent:#1f6f5c;--accent-ink:#ffffff;--zone:#e3e7dd;
+--display:"Bricolage Grotesque","Avenir Next","Segoe UI",sans-serif;--body:"IBM Plex Sans","Helvetica Neue",Arial,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;--target:24px}
+/* Touch screens need bigger controls than a mouse does. */
+@media (pointer:coarse){:root{--target:44px}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#141917;--surface:#1c2320;--field:#111614;--ink:#e8ece6;--muted:#9aa69f;--line:#303b36;--accent:#6fcfb2;--accent-ink:#0f1513;--zone:#28312d}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#141917;--surface:#1c2320;--field:#111614;--ink:#e8ece6;--muted:#9aa69f;--line:#303b36;--accent:#6fcfb2;--accent-ink:#0f1513;--zone:#28312d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--body)}
+main{max-width:40rem;margin:0 auto;padding:1.5rem 1rem 3rem;display:flex;flex-direction:column;gap:1.25rem}
+h1,h2{font-family:var(--display);text-wrap:balance;margin:0}
+h2{font-size:1.05rem}
+p{margin:0;text-wrap:pretty}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:1rem}
+.muted{color:var(--muted);font-size:.875rem}
+input,button,textarea{font:inherit;color:inherit}
+/* iOS zooms the page when a field with text under 16px gets focus. */
+input,textarea{font-size:max(1rem,1em)}
+button,input,textarea{min-block-size:var(--target);min-inline-size:var(--target)}
+input{background:var(--field);border:1px solid var(--line);border-radius:6px;padding:.4rem .5rem;min-width:0;width:100%}
+input.num{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right}
+button{cursor:pointer;border-radius:6px;border:1px solid var(--line);background:var(--field);padding:.4rem .75rem}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:500}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+header h1{font-size:1.75rem;line-height:1.15}
+header p{margin-top:.35rem}
+</style>
+<header>
+  <h1>Sourdough Bakes</h1>
+  <p class="muted">Type your recipe in grams. Percentages update as you go. The numbers shown at first are an example recipe. Save each bake at the bottom to compare later.</p>
+</header>
+
+<style>
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.75rem}
+.tile{display:flex;flex-direction:column;gap:.15rem}
+.tile b{font:500 1.35rem/1.2 var(--mono);font-variant-numeric:tabular-nums}
+.tile.main{grid-column:span 4;flex-direction:row;align-items:baseline;gap:.75rem;flex-wrap:wrap;padding-bottom:.75rem;border-bottom:1px solid var(--line)}
+.tile.main b{font-size:2.5rem;color:var(--accent)}
+.tile span{font-size:.8rem;color:var(--muted)}
+.tile.main span{font-size:.9rem}
+.tile.main strong{display:block;color:var(--ink);font-weight:600}
+@media (max-width:420px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tile.main{grid-column:span 2}}
+</style>
+<section class="card tiles" aria-label="Results">
+  <div class="tile main"><b id="s-hyd">–</b><span><strong>True hydration</strong>All water divided by all flour, counting what is inside your starter.</span></div>
+  <div class="tile"><b id="s-total">–</b><span>Total dough</span></div>
+  <div class="tile"><b id="s-simple">–</b><span>Water as % of added flour</span></div>
+  <div class="tile"><b id="s-salt">–</b><span>Salt, of all flour</span></div>
+  <div class="tile"><b id="s-pre">–</b><span>Flour that comes from starter</span></div>
+</section>
+
+<style>
+.meter{display:flex;flex-direction:column;gap:.6rem}
+.bar{position:relative;display:grid;grid-template-columns:25fr 17.5fr 15fr 42.5fr;gap:2px;margin-top:1.4rem}
+.bar div{background:var(--zone);height:.6rem;border-radius:2px}
+.bar i{position:absolute;top:-.35rem;width:3px;height:1.3rem;background:var(--accent);border-radius:2px;transform:translateX(-50%);transition:left .2s}
+.bar i::before{content:attr(data-v);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font:500 .75rem var(--mono);color:var(--accent);white-space:nowrap}
+.zones{display:grid;grid-template-columns:25fr 17.5fr 15fr 42.5fr;gap:2px;font-size:.75rem;color:var(--muted)}
+.zones span{overflow-wrap:anywhere}
+.zones small{display:block;font:400 .7rem var(--mono)}
+</style>
+<section class="card meter" aria-label="How the dough will feel">
+  <h2>How this dough will feel</h2>
+  <div class="bar" aria-hidden="true"><div></div><div></div><div></div><div></div><i id="m-mark" data-v="" style="left:50%"></i></div>
+  <div class="zones" aria-hidden="true">
+    <span>Stiff<small>under 65%</small></span><span>Easy<small>65–72%</small></span><span>Sticky<small>72–78%</small></span><span>Very wet<small>78% and up</small></span>
+  </div>
+  <p id="m-text">–</p>
+  <p class="muted">Whole wheat soaks up more water, so dough with a lot of it feels stiffer at the same number.</p>
+</section>
+
+<style>
+.recipe{display:flex;flex-direction:column;gap:.5rem}
+.rows{container:rows/inline-size;display:flex;flex-direction:column;gap:.5rem}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 5.25rem 5.25rem max(2rem,var(--target));gap:.5rem;align-items:center}
+.row.head{font-size:.75rem;color:var(--muted);text-align:right;margin-top:.25rem}
+.row.head span:first-child{text-align:left}
+.row.sum{border-top:1px solid var(--line);padding-top:.5rem;font-weight:600}
+.row.sum output,.row output.pct{font:500 1rem var(--mono);font-variant-numeric:tabular-nums;text-align:right;padding-right:.5rem}
+.row output.pct{font-weight:400;color:var(--muted)}
+.row label{font-weight:500}
+.rm{padding:0;width:max(2rem,var(--target));height:max(2rem,var(--target));line-height:1;color:var(--muted)}
+.add{align-self:flex-start;font-size:.875rem}
+.sub{display:flex;align-items:center;gap:.4rem;font-size:.8rem;color:var(--muted);font-weight:400;margin-top:.2rem;flex-wrap:wrap}
+.sub input{width:4.5rem;padding:.2rem .4rem}
+.group{display:flex;flex-direction:column;gap:.5rem}
+.recipe hr{border:0;border-top:1px solid var(--line);width:100%;margin:.25rem 0}
+/* On a phone there is no room for a name field beside the numbers, so the name gets its own line. */
+@container rows (inline-size < 26rem){
+  .row{grid-template-columns:minmax(0,1fr) 4.25rem 4.25rem max(2rem,var(--target));gap:.4rem}
+  .row[data-k="starter"]>div{display:contents}
+  .row[data-k="starter"] .sub{grid-column:1/-1;grid-row:2;margin-top:0}
+  .row[data-id]>input[data-f="name"]{grid-column:1/-1}
+  .row[data-id]>input[data-f="g"]{grid-column:2}
+}
+</style>
+<form class="card recipe" id="recipe" autocomplete="off">
+  <h2>Recipe</h2>
+  <div class="rows">
+  <div class="row head"><span>Ingredient</span><span>Grams</span><span>% of flour</span><span></span></div>
+  <div class="group" id="flours"></div>
+  <button type="button" class="add" id="add-flour">+ Add another flour</button>
+  <div class="row sum"><span>Flour total</span><output id="flour-g">–</output><output id="flour-p">100%</output><span></span></div>
+  <hr>
+  <div class="row" data-k="water">
+    <label for="water-g">Water</label>
+    <input class="num" id="water-g" data-f="g" type="number" inputmode="decimal" min="0" step="any">
+    <input class="num" id="water-p" data-f="p" type="number" inputmode="decimal" min="0" step="any" aria-label="Water percent of flour">
+    <span></span>
+  </div>
+  <div class="row" data-k="starter">
+    <div>
+      <label for="starter-g">Starter</label>
+      <div class="sub"><label for="starter-h">fed at</label><input class="num" id="starter-h" data-f="h" type="number" inputmode="decimal" min="1" step="any"><span>% water to flour</span></div>
+    </div>
+    <input class="num" id="starter-g" data-f="g" type="number" inputmode="decimal" min="0" step="any">
+    <input class="num" id="starter-p" data-f="p" type="number" inputmode="decimal" min="0" step="any" aria-label="Starter percent of flour">
+    <span></span>
+  </div>
+  <div class="row" data-k="salt">
+    <label for="salt-g">Salt</label>
+    <input class="num" id="salt-g" data-f="g" type="number" inputmode="decimal" min="0" step="any">
+    <input class="num" id="salt-p" data-f="p" type="number" inputmode="decimal" min="0" step="any" aria-label="Salt percent of flour">
+    <span></span>
+  </div>
+  <div class="group" id="extras"></div>
+  <button type="button" class="add" id="add-extra">+ Add another ingredient</button>
+  </div>
+  <p class="muted" id="starter-note"></p>
+  <p class="muted">Percentages in this table use the flour you add as 100%, which is how most recipes are written. Equal weights of flour and water in your starter is 100%.</p>
+</form>
+
+<style>
+.adjust{display:flex;flex-direction:column;gap:.9rem}
+.adj{display:grid;grid-template-columns:minmax(0,1fr) 5.25rem auto;gap:.5rem;align-items:center}
+.adj label{font-weight:500}
+.adj label small{display:block;font-weight:400;color:var(--muted);font-size:.8rem}
+.adj button{white-space:nowrap}
+#adj-msg:empty{display:none}
+@media (max-width:420px){.adj{grid-template-columns:minmax(0,1fr) 4.5rem}.adj button{grid-column:span 2}}
+</style>
+<section class="card adjust" data-k="target">
+  <h2>Adjust the recipe</h2>
+  <div class="adj">
+    <label for="target-h">Set true hydration, %<small>Changes the water. Everything else stays.</small></label>
+    <input class="num" id="target-h" data-f="t" data-t="tH" type="number" inputmode="decimal" min="0" step="any" placeholder="72">
+    <button type="button" class="primary" id="do-h">Adjust water</button>
+  </div>
+  <div class="adj">
+    <label for="target-w">Set total dough weight, g<small>Scales every ingredient by the same amount.</small></label>
+    <input class="num" id="target-w" data-f="t" data-t="tW" type="number" inputmode="decimal" min="0" step="any" placeholder="900">
+    <button type="button" class="primary" id="do-w">Scale recipe</button>
+  </div>
+  <p id="adj-msg" role="status"></p>
+</section>
+
+<style>
+.actions{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+#copy-out{width:100%;font:400 max(1rem,1em)/1.5 var(--mono);background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:.5rem;min-height:9rem}
+#copy-out[hidden]{display:none}
+</style>
+<section class="actions">
+  <button type="button" id="copy">Copy recipe as text</button>
+  <button type="button" id="reset">Load the example recipe</button>
+  <span class="muted" id="act-msg" role="status"></span>
+  <textarea id="copy-out" readonly hidden aria-label="Recipe text"></textarea>
+</section>
+
+<style>
+.log{display:flex;flex-direction:column;gap:.75rem}
+.fields{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.6rem}
+.fields label,.log>label{display:flex;flex-direction:column;gap:.2rem;font-size:.85rem;font-weight:500}
+.fields .wide{grid-column:span 3}
+.fields .third{grid-column:span 2}
+textarea{background:var(--field);border:1px solid var(--line);border-radius:6px;padding:.4rem .5rem;width:100%;resize:vertical}
+#b-update[hidden]{display:none}
+@media (max-width:420px){.fields .wide,.fields .third{grid-column:span 6}}
+</style>
+<section class="card log">
+  <h2>Save this bake</h2>
+  <p class="muted" id="b-loaded">Saves the recipe above along with these details.</p>
+  <div class="fields">
+    <label class="wide">Name<input id="b-name" type="text" maxlength="80" placeholder="Saturday loaf"></label>
+    <label class="wide">Date<input id="b-date" type="date"></label>
+    <label class="third">First rise, hours<input class="num" id="b-rise" type="number" inputmode="decimal" min="0" step="any"></label>
+    <label class="third">Room temp, °F<input class="num" id="b-temp" type="number" inputmode="decimal" min="0" step="any"></label>
+    <label class="third">Fridge, hours<input class="num" id="b-fridge" type="number" inputmode="decimal" min="0" step="any"></label>
+  </div>
+  <label>Notes<textarea id="b-notes" maxlength="2000" rows="3" placeholder="How did it turn out? Rise, crumb, anything you changed."></textarea></label>
+  <div class="actions">
+    <button type="button" class="primary" id="b-save">Save as a new bake</button>
+    <button type="button" id="b-update" hidden>Update the loaded bake</button>
+    <span class="muted" id="b-msg" role="status"></span>
+  </div>
+</section>
+
+<style>
+.saved{display:flex;flex-direction:column;gap:.75rem}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.85rem}
+th,td{text-align:left;padding:.4rem .6rem .4rem 0;border-bottom:1px solid var(--line);vertical-align:top;white-space:nowrap}
+th{font-weight:500;color:var(--muted);font-size:.75rem}
+td.n,th.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+td.notes{white-space:normal;min-width:12rem;color:var(--muted)}
+tr.current td{background:var(--zone)}
+td button{font-size:.8rem;padding:.2rem .5rem}
+td .btns{display:flex;gap:.35rem}
+.saved table[hidden]{display:none}
+.saved details{font-size:.85rem}
+.saved summary{cursor:pointer;color:var(--muted);padding-block:calc((var(--target) - 1.5em)/2)}
+.tokenrow{display:flex;gap:.5rem;margin-top:.5rem;flex-wrap:wrap}
+.tokenrow input{flex:1 1 12rem;width:auto}
+</style>
+<section class="card saved">
+  <h2>Saved bakes</h2>
+  <p class="muted" id="bakes-msg" role="status">Loading…</p>
+  <div class="tablewrap" role="region" aria-label="Saved bakes" tabindex="0" hidden>
+    <table id="bakes" hidden>
+      <thead><tr><th>Date</th><th>Name</th><th class="n">Hydration</th><th class="n">Dough</th><th class="n">First rise</th><th class="n">Room</th><th class="n">Fridge</th><th>Notes</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <details id="token-box">
+    <summary>Access token</summary>
+    <p class="muted">The token you set on the Worker. It is kept in this browser only.</p>
+    <div class="tokenrow"><input id="token" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" aria-label="Access token"><button type="button" id="token-save">Save token</button></div>
+  </details>
+</section>
+
+</main>
+<script>
+const EXAMPLE={flours:[{id:1,name:'Bread flour',g:450},{id:2,name:'Whole wheat flour',g:50}],water:375,starter:100,starterHyd:100,salt:10,extras:[],nextId:3,tH:'',tW:''};
+const KEY='sourdough-calc-v1';
+let state;
+const $=id=>document.getElementById(id);
+const num=v=>{const n=parseFloat(v);return isFinite(n)&&n>0?n:0};
+const r1=n=>Math.round(n*10)/10;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pct=n=>n==null?'–':n.toFixed(1)+'%';
+const NUM='type="number" inputmode="decimal" min="0" step="any"';
+
+function load(d){
+  if(d&&Array.isArray(d.flours)&&d.flours.length)return d;
+  try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.flours)&&s.flours.length){s.extras=s.extras||[];return s}}catch(e){}
+  return JSON.parse(JSON.stringify(EXAMPLE));
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+
+function calc(){
+  const F=state.flours.reduce((a,f)=>a+num(f.g),0);
+  const S=num(state.starter),h=num(state.starterHyd)/100;
+  const sF=S/(1+h),sW=S-sF;
+  const W=num(state.water),salt=num(state.salt);
+  const X=state.extras.reduce((a,x)=>a+num(x.g),0);
+  const TF=F+sF,TW=W+sW;
+  return {F,S,sF,sW,W,salt,X,TF,TW,total:F+W+S+salt+X,
+    hyd:TF?TW/TF*100:null,simple:F?W/F*100:null,saltPct:TF?salt/TF*100:null,pre:TF?sF/TF*100:null};
+}
+
+function render(){
+  const one=state.flours.length<2;
+  $('flours').innerHTML=state.flours.map(f=>`<div class="row" data-k="flour" data-id="${f.id}">
+    <input id="f-${f.id}-name" data-f="name" type="text" value="${esc(f.name)}" aria-label="Flour name">
+    <input class="num" id="f-${f.id}-g" data-f="g" ${NUM} value="${esc(f.g)}" aria-label="${esc(f.name)} grams">
+    <output class="pct" id="f-${f.id}-p"></output>
+    ${one?'<span></span>':`<button type="button" class="rm" data-act="rm" aria-label="Remove ${esc(f.name)}">×</button>`}</div>`).join('');
+  $('extras').innerHTML=state.extras.map(x=>`<div class="row" data-k="extra" data-id="${x.id}">
+    <input id="x-${x.id}-name" data-f="name" type="text" value="${esc(x.name)}" placeholder="Olive oil, seeds…" aria-label="Ingredient name">
+    <input class="num" id="x-${x.id}-g" data-f="g" ${NUM} value="${esc(x.g)}" aria-label="Grams">
+    <input class="num" id="x-${x.id}-p" data-f="p" ${NUM} aria-label="Percent of flour">
+    <button type="button" class="rm" data-act="rm" aria-label="Remove ingredient">×</button></div>`).join('');
+  $('target-h').value=state.tH||'';$('target-w').value=state.tW||'';
+}
+
+function setVal(id,v){const el=$(id);if(el&&el!==document.activeElement)el.value=v}
+function feel(h){
+  if(h==null)return 'Add some flour to see where your dough lands.';
+  if(h<65)return 'Stiff dough. Easy to shape, with a tighter crumb.';
+  if(h<72)return 'Easy to handle. A good range while you sort out shaping and rise times.';
+  if(h<78)return 'Soft and sticky. It needs bread flour and thorough folding to hold its shape.';
+  return 'Very wet. It will stick to the bowl and spread unless the flour is strong and the folding is thorough.';
+}
+
+function update(){
+  const c=calc(),of=g=>c.F?r1(num(g)/c.F*100):'';
+  state.flours.forEach(f=>{setVal(`f-${f.id}-g`,f.g);$(`f-${f.id}-p`).textContent=c.F?pct(num(f.g)/c.F*100):'–'});
+  state.extras.forEach(x=>{setVal(`x-${x.id}-g`,x.g);setVal(`x-${x.id}-p`,of(x.g))});
+  $('flour-g').textContent=r1(c.F);
+  setVal('water-g',state.water);setVal('water-p',of(state.water));
+  setVal('starter-g',state.starter);setVal('starter-p',of(state.starter));setVal('starter-h',state.starterHyd);
+  setVal('salt-g',state.salt);setVal('salt-p',of(state.salt));
+  $('s-hyd').textContent=pct(c.hyd);
+  $('s-total').textContent=r1(c.total)+' g';
+  $('s-simple').textContent=pct(c.simple);
+  $('s-salt').textContent=pct(c.saltPct);
+  $('s-pre').textContent=pct(c.pre);
+  const m=$('m-mark');
+  m.style.left=(c.hyd==null?50:Math.max(0,Math.min(100,(c.hyd-55)/40*100)))+'%';
+  m.dataset.v=c.hyd==null?'':c.hyd.toFixed(1)+'%';
+  $('m-text').textContent=feel(c.hyd);
+  $('starter-note').textContent=c.S?`Your starter adds ${r1(c.sF)} g of flour and ${r1(c.sW)} g of water to the dough.`:'';
+  save();
+}
+
+document.querySelector('main').addEventListener('input',e=>{
+  const el=e.target,row=el.closest('[data-k]');if(!row||!el.dataset.f)return;
+  const k=row.dataset.k,f=el.dataset.f,id=+row.dataset.id;
+  if(f==='t'){state[el.dataset.t]=el.value;save();return}
+  const obj=k==='flour'?state.flours.find(x=>x.id===id):k==='extra'?state.extras.find(x=>x.id===id):null;
+  if(f==='name'){obj.name=el.value;save();return}
+  if(f==='h'){state.starterHyd=el.value;update();return}
+  const g=f==='p'?r1(num(el.value)/100*calc().F):el.value;
+  if(obj)obj.g=g;else state[k]=g;
+  update();
+});
+
+$('recipe').addEventListener('submit',e=>e.preventDefault());
+$('recipe').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act="rm"]');if(!b)return;
+  const row=b.closest('[data-k]'),id=+row.dataset.id,list=row.dataset.k==='flour'?'flours':'extras';
+  state[list]=state[list].filter(x=>x.id!==id);render();update();
+});
+$('add-flour').addEventListener('click',()=>{const id=state.nextId++;state.flours.push({id,name:'Flour',g:0});render();update();$(`f-${id}-name`).select()});
+$('add-extra').addEventListener('click',()=>{const id=state.nextId++;state.extras.push({id,name:'',g:0});render();update();$(`x-${id}-name`).focus()});
+
+function say(id,t){$(id).textContent=t}
+$('do-h').addEventListener('click',()=>{
+  const H=num(state.tH),c=calc();
+  if(!H)return say('adj-msg','Enter a hydration percentage first, for example 72.');
+  if(!c.TF)return say('adj-msg','Add some flour first.');
+  const W=H/100*c.TF-c.sW;
+  if(W<0)return say('adj-msg',`Your starter alone already brings the dough above ${H}%. Use less starter or a higher number.`);
+  state.water=Math.round(W);update();
+  say('adj-msg',`Water set to ${state.water} g.`);
+});
+$('do-w').addEventListener('click',()=>{
+  const T=num(state.tW),c=calc();
+  if(!T)return say('adj-msg','Enter a dough weight in grams first, for example 900.');
+  if(!c.total)return say('adj-msg','Add some ingredients first.');
+  const k=T/c.total,sc=g=>{const v=num(g)*k;return v<20?r1(v):Math.round(v)};
+  state.flours.forEach(f=>f.g=sc(f.g));state.extras.forEach(x=>x.g=sc(x.g));
+  state.water=sc(state.water);state.starter=sc(state.starter);state.salt=sc(state.salt);
+  update();
+  say('adj-msg',`Recipe scaled to about ${r1(calc().total)} g.`);
+});
+
+function asText(){
+  const c=calc(),of=g=>c.F?` (${r1(num(g)/c.F*100)}%)`:'',L=[];
+  state.flours.forEach(f=>L.push(`${f.name||'Flour'}: ${r1(num(f.g))} g${of(f.g)}`));
+  L.push(`Water: ${r1(c.W)} g${of(c.W)}`);
+  L.push(`Starter: ${r1(c.S)} g${of(c.S)}, fed at ${num(state.starterHyd)}%`);
+  L.push(`Salt: ${r1(c.salt)} g${of(c.salt)}`);
+  state.extras.forEach(x=>{if(num(x.g))L.push(`${x.name||'Other'}: ${r1(num(x.g))} g${of(x.g)}`)});
+  L.push('',`True hydration: ${pct(c.hyd)}`,`Total dough: ${r1(c.total)} g`);
+  return L.join('\n');
+}
+$('copy').addEventListener('click',async()=>{
+  const t=asText();
+  try{await navigator.clipboard.writeText(t);say('act-msg','Copied.');$('copy-out').hidden=true}
+  catch(e){const o=$('copy-out');o.value=t;o.hidden=false;o.select();say('act-msg','Your browser blocked the copy. Select the text below and copy it yourself.')}
+});
+let armed=false;
+$('reset').addEventListener('click',()=>{
+  if(!armed){armed=true;$('reset').textContent='Click again to replace your recipe';setTimeout(()=>{armed=false;$('reset').textContent='Load the example recipe'},4000);return}
+  armed=false;$('reset').textContent='Load the example recipe';
+  state=JSON.parse(JSON.stringify(EXAMPLE));render();update();say('act-msg','Example recipe loaded.');
+});
+
+// ---- Saved bakes (talks to the Worker's /api/bakes) ----
+const TOKEN_KEY='sourdough-token';
+let token='',bakes=[],loadedId=null;
+try{token=localStorage.getItem(TOKEN_KEY)||''}catch(e){}
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+
+async function api(path='',opts={}){
+  const headers={authorization:'Bearer '+token};
+  if(opts.body)headers['content-type']='application/json';
+  let res;
+  try{res=await fetch('/api/bakes'+path,{...opts,headers})}
+  catch(e){throw new Error('Could not reach the server. Check your connection, or reload the page to sign in again.')}
+  const data=await res.json().catch(()=>({}));
+  if(res.status===401){$('token-box').open=true;throw new Error('Wrong or missing access token. Enter it under "Access token" below.')}
+  if(!res.ok)throw new Error(data.error||`The server returned an error (${res.status}).`);
+  return data;
+}
+
+function payload(){
+  const list=a=>a.map(i=>({name:i.name,g:num(i.g)}));
+  return {name:$('b-name').value,date:$('b-date').value,notes:$('b-notes').value,
+    firstRiseHours:$('b-rise').value,roomTempF:$('b-temp').value,fridgeHours:$('b-fridge').value,
+    recipe:{flours:list(state.flours),water:num(state.water),starter:num(state.starter),starterHyd:num(state.starterHyd),salt:num(state.salt),extras:list(state.extras)}};
+}
+
+function showBakes(){
+  const rows=[...bakes].sort((a,b)=>(b.date+b.id).localeCompare(a.date+a.id));
+  const v=(n,unit)=>n==null?'–':n+unit;
+  $('bakes').hidden=!rows.length;$('bakes').parentElement.hidden=!rows.length;
+  $('bakes').tBodies[0].innerHTML=rows.map(b=>`<tr class="${b.id===loadedId?'current':''}" data-id="${b.id}">
+    <td>${esc(b.date)}</td><td>${esc(b.name)}</td>
+    <td class="n">${v(b.hydration,'%')}</td><td class="n">${v(b.total,' g')}</td>
+    <td class="n">${v(b.firstRiseHours,' h')}</td><td class="n">${v(b.roomTempF,'°F')}</td><td class="n">${v(b.fridgeHours,' h')}</td>
+    <td class="notes">${esc(b.notes||'')}${(b.notes||'').length>=100?'…':''}</td>
+    <td><div class="btns"><button type="button" data-do="load">Load</button><button type="button" data-do="delete">Delete</button></div></td></tr>`).join('');
+  say('bakes-msg',rows.length?`${rows.length} saved. Load one to see its full recipe and notes.`:'No bakes saved yet.');
+}
+
+function setLoaded(id,name){
+  loadedId=id;
+  $('b-update').hidden=!id;
+  say('b-loaded',id?`Loaded: ${name}. Update it, or save your changes as a new bake.`:'Saves the recipe above along with these details.');
+}
+
+async function refresh(){
+  try{bakes=(await api()).bakes;showBakes()}
+  catch(e){say('bakes-msg',e.message)}
+}
+
+async function saveBake(update){
+  say('b-msg','Saving…');
+  try{
+    const {bake}=await api(update?'/'+loadedId:'',{method:update?'PUT':'POST',body:JSON.stringify(payload())});
+    bakes=bakes.filter(b=>b.id!==bake.id).concat(bake);
+    setLoaded(bake.id,bake.name);showBakes();
+    say('b-msg',update?'Updated.':'Saved.');
+  }catch(e){say('b-msg',e.message)}
+}
+$('b-save').addEventListener('click',()=>saveBake(false));
+$('b-update').addEventListener('click',()=>saveBake(true));
+
+$('bakes').addEventListener('click',async e=>{
+  const btn=e.target.closest('[data-do]');if(!btn)return;
+  const id=btn.closest('tr').dataset.id,entry=bakes.find(b=>b.id===id);
+  try{
+    if(btn.dataset.do==='delete'){
+      if(!confirm(`Delete "${entry.name}" from ${entry.date}? This cannot be undone.`))return;
+      await api('/'+id,{method:'DELETE'});
+      bakes=bakes.filter(b=>b.id!==id);
+      if(loadedId===id)setLoaded(null);
+      showBakes();
+      return;
+    }
+    const {bake}=await api('/'+id),r=bake.recipe;
+    let n=1;const withIds=a=>a.map(i=>({id:n++,name:i.name,g:i.g}));
+    const flours=withIds(r.flours.length?r.flours:[{name:'Flour',g:0}]),extras=withIds(r.extras);
+    state={flours,extras,water:r.water,starter:r.starter,starterHyd:r.starterHyd,salt:r.salt,nextId:n,tH:'',tW:''};
+    render();update();
+    $('b-name').value=bake.name;$('b-date').value=bake.date;$('b-notes').value=bake.notes;
+    $('b-rise').value=bake.firstRiseHours??'';$('b-temp').value=bake.roomTempF??'';$('b-fridge').value=bake.fridgeHours??'';
+    setLoaded(id,bake.name);showBakes();say('b-msg','');
+    document.querySelector('header').scrollIntoView({behavior:'smooth'});
+  }catch(err){say('bakes-msg',err.message)}
+});
+
+$('token').value=token;
+$('token-save').addEventListener('click',()=>{
+  token=$('token').value.trim();
+  try{localStorage.setItem(TOKEN_KEY,token)}catch(e){}
+  refresh();
+});
+
+state=load();render();update();
+$('b-date').value=today();
+refresh();
+</script>
+</body>
+</html>

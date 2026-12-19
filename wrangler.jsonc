@@ -1,0 +1,18 @@
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "sourdough",
+	"main": "src/index.js",
+	"compatibility_date": "2026-12-01",
+	// The calculator page. Files here are served first; anything else goes to the Worker.
+	"assets": {
+		"directory": "./public"
+	},
+	// Where bakes are stored. Replace the id with the one printed by:
+	//   npx wrangler kv namespace create BAKES
+	"kv_namespaces": [
+		{
+			"binding": "BAKES",
+			"id": "dbd956cd8694408880f600f8a8a8c196"
+		}
+	]
+}
