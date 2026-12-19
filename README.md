@@ -2,6 +2,8 @@
 
 A Cloudflare Worker that serves a sourdough calculator and saves each bake as a JSON entry in Workers KV.
 
+<img width="637" height="547" alt="Sourdough Bakes dashboard header, showing calculations and their relative dough feel." src="https://github.com/user-attachments/assets/9235a125-ddd4-4b73-8809-b7e6b7e9cc7b" />
+
 ## What's here
 
 | File | What it does |
