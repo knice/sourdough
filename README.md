@@ -1,6 +1,6 @@
 # Sourdough calculator
 
-A Cloudflare Worker that serves the sourdough calculator and saves each bake as a JSON entry in Workers KV.
+A Cloudflare Worker that serves a sourdough calculator and saves each bake as a JSON entry in Workers KV.
 
 ## What's here
 
